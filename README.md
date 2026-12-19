@@ -4,6 +4,8 @@ Moon Map
 A live-rendered Moon built with <a href="https://l7.antv.vision" target="_blank" rel="noopener">AntV L7 3.x</a> — not a screenshot.
 The bitmap basemap is wrapped on L7's globe view, with text, point and line layers stacked on top.
 
+<p><strong>Live demo: <a href="https://moon.hust.cc" target="_blank" rel="noopener">https://moon.hust.cc</a></strong></p>
+
 <h2>Features</h2>
 <ul>
   <li>Globe / flat (Web Mercator) projection toggle, dual lazy-built scenes</li>
