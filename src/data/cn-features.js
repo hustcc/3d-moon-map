@@ -14,7 +14,7 @@
 //   [7] approvalYear — IAU approval year (批准时间)
 //   [8] origin       — naming origin / etymology (命名来由)
 //   [9] ref          — source reference number from the dataset (REF, may be empty)
-var CN_FEATURES = [
+export const CN_FEATURES = [
   [-57.4,18.4,"风暴洋","Mare",2568,"Oceanus Procellarum","Latin","1935","Ocean of Storms.","66"],
   [1.4,56,"冷海","Mare",1596,"Mare Frigoris","Latin","1935","Sea of Cold.",""],
   [-15.6,32.8,"雨海","Mare",1123,"Mare Imbrium","Latin","1935","Sea of Showers.",""],

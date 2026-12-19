@@ -154,3 +154,5 @@
     }
     return { type: 'FeatureCollection', features: feats };
   })();
+
+export { mareFC, bigCraterFC, siteFC, siteLabelFC, graticuleFC };
