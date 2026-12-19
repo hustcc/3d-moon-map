@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  Moon Map — a live-rendered Moon built with AntV L7 3.x (globe view).
+  Bitmap basemaps wrapped on the globe, with text, point and line layers on top.
+
+  Code license: MIT (see LICENSE).
+
+  Data sources & attribution:
+  - Imagery basemap: NASA LROC WAC global color mosaic, via NASA SVS "CGI Moon Kit".
+  - Satellite / Elevation basemaps: NASA LOLA laser altimetry (CGI Moon Kit), colorized renders.
+  - Crater / mare names: IAU nomenclature (IAU / USGS).
+  - Chinese labels: "Map of the surface of the Moon (the Third Edition)" by Liu Jing,
+    National Astronomical Data Center, DOI: 10.12149/100891, licensed CC BY 4.0.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Map · L7 3.0 Demo</title>
+<style>
+  :root {
+    --bg: #060a12;
+    --panel: rgba(12, 18, 30, 0.88);
+    --panel-soft: rgba(16, 24, 40, 0.92);
+    --ink: #e8edf5;
+    --ink-soft: #93a0b4;
+    --ink-faint: #5d6a7e;
+    --accent: #f4c86a;
+    --accent-2: #7fb4e8;
+    --line: rgba(232, 237, 245, 0.12);
+    --line-strong: rgba(232, 237, 245, 0.22);
+    --warn: #f0876a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background-color: var(--bg); }
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  .map-view { position: fixed; inset: 0; z-index: 1; }
+  .map-view canvas { outline: none; }
+  .map-view[hidden] { display: none !important; }
+
+  /* ---------- standalone action buttons (top-left) ---------- */
+  .quick {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    z-index: 10;
+  }
+  .quick .ctl {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ---------- zoom control component (top-right) ---------- */
+  .mapctrl {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    padding: 5px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  .ctl {
+    min-width: 34px;
+    height: 30px;
+    padding: 0 9px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--ink);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s;
+  }
+  .ctl:hover { background: rgba(255, 255, 255, 0.07); }
+  .ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ctl[aria-pressed="true"], .ctl[aria-expanded="true"] {
+    background: rgba(244, 200, 106, 0.14);
+    color: var(--accent);
+  }
+  .ctl svg { width: 14px; height: 14px; flex: none; }
+  .ctl .lbl { font-weight: 500; letter-spacing: 0.01em; }
+
+  /* ---------- popovers ---------- */
+  .pop {
+    position: fixed;
+    top: 58px;
+    left: 14px;
+    width: 264px;
+    max-width: calc(100vw - 76px);
+    max-height: calc(100vh - 28px);
+    overflow-y: auto;
+    background: var(--panel-soft);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 12px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    z-index: 11;
+  }
+  .pop[hidden] { display: none !important; }
+  .pop-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 9px;
+  }
+
+  /* basemap style cards */
+  .style-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .style-card:hover { background: rgba(255, 255, 255, 0.05); }
+  .style-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .style-card[aria-pressed="true"] {
+    background: rgba(244, 200, 106, 0.10);
+    border-color: rgba(244, 200, 106, 0.45);
+  }
+  .style-card img {
+    width: 64px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    flex: none;
+  }
+  .sc-name { font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .style-card[aria-pressed="true"] .sc-name { color: var(--accent); }
+  .sc-src { font-size: 10.5px; color: var(--ink-soft); line-height: 1.35; margin-top: 1px; }
+
+  /* layer rows with switches */
+  .layer-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 6px;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    text-align: left;
+    transition: background 0.12s;
+  }
+  .layer-row:hover { background: rgba(255, 255, 255, 0.05); }
+  .layer-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .lr-name { font-weight: 500; }
+  .lr-sub { font-size: 10.5px; color: var(--ink-faint); margin-top: 1px; }
+  .sw {
+    width: 30px;
+    height: 17px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.16);
+    position: relative;
+    flex: none;
+    transition: background 0.15s;
+  }
+  .sw::after {
+    content: '';
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #fff;
+    top: 2px;
+    left: 2px;
+    transition: left 0.15s;
+  }
+  .layer-row[aria-pressed="true"] .sw { background: var(--accent); }
+  .layer-row[aria-pressed="true"] .sw::after { left: 15px; }
+
+  /* info panel */
+  .pop h1 { font-size: 17px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+  .kicker {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin-bottom: 6px;
+  }
+  .claim { font-size: 12px; line-height: 1.65; color: var(--ink-soft); margin-bottom: 12px; }
+  .claim strong { color: var(--ink); font-weight: 600; }
+  .meta {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+  .meta a { color: var(--accent-2); }
+  .meta a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  #status {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    z-index: 20;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: center;
+    padding: 24px;
+    line-height: 1.8;
+  }
+  #status.err { color: var(--warn); }
+  #status[hidden] { display: none !important; }
+
+  @media (max-width: 480px) {
+    .quick { top: 10px; left: 10px; }
+    .mapctrl { top: 10px; right: 10px; }
+    .pop { top: 54px; left: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body data-visualization-style="knowledge-technology">
+<div class="map-view" id="mapGlobe"></div>
+<div class="map-view" id="mapFlat" hidden></div>
+
+<div class="quick" role="toolbar" aria-label="Map actions" aria-orientation="vertical">
+  <button class="ctl" id="btnBasemap" aria-expanded="false" aria-controls="popBasemap" title="Basemap style">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+  </button>
+  <button class="ctl" id="btnLayers" aria-expanded="false" aria-controls="popLayers" title="Layers">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"></circle><line x1="4" y1="12" x2="20" y2="12"></line><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"></circle><line x1="4" y1="17" x2="20" y2="17"></line><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"></circle></svg>
+  </button>
+  <button class="ctl" id="btnView" aria-pressed="true" title="Toggle globe / flat projection">
+    <svg id="icoGlobe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"></path></svg>
+    <svg id="icoFlat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><path d="M3 12h18"></path><path d="M9 5c2 4.5 2 9.5 0 14"></path><path d="M15 5c-2 4.5-2 9.5 0 14"></path></svg>
+  </button>
+  <button class="ctl" id="infoBtn" aria-expanded="false" aria-controls="popInfo" aria-label="About this page" title="About">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="11" x2="12" y2="16"></line><circle cx="12" cy="8" r="0.5" fill="currentColor"></circle></svg>
+  </button>
+</div>
+
+<div class="mapctrl" role="group" aria-label="Zoom controls">
+  <button class="ctl" id="zin" aria-label="Zoom in" title="Zoom in">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="6" x2="12" y2="18"></line><line x1="6" y1="12" x2="18" y2="12"></line></svg>
+  </button>
+  <button class="ctl" id="zout" aria-label="Zoom out" title="Zoom out">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"></line></svg>
+  </button>
+  <button class="ctl" id="zreset" aria-label="Reset view" title="Reset view">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>
+  </button>
+</div>
+
+<div class="pop" id="popBasemap" hidden role="dialog" aria-label="Basemap style">
+  <div class="pop-title">Basemap</div>
+  <button class="style-card" data-style="img" aria-pressed="true">
+    <img src="assets/lroc-color-2k.jpg" alt="">
+    <span><span class="sc-name">Imagery</span><br><span class="sc-src">NASA LROC WAC color mosaic</span></span>
+  </button>
+  <button class="style-card" data-style="topo" aria-pressed="false">
+    <img src="assets/lola-topo-natural.jpg" alt="">
+    <span><span class="sc-name">Satellite</span><br><span class="sc-src">LOLA elevation, natural-color render</span></span>
+  </button>
+  <button class="style-card" data-style="dem" aria-pressed="false">
+    <img src="assets/lola-shaded.jpg" alt="">
+    <span><span class="sc-name">Elevation</span><br><span class="sc-src">LOLA shaded relief, contrast-boosted</span></span>
+  </button>
+</div>
+
+<div class="pop" id="popLayers" hidden role="dialog" aria-label="Layers">
+  <div class="pop-title">Layers</div>
+  <button class="layer-row" id="tLabel" aria-pressed="true">
+    <span><span class="lr-name">Labels</span><br><span class="lr-sub">Maria and major craters</span></span>
+    <span class="sw" aria-hidden="true"></span>
+  </button>
+  <button class="layer-row" id="tCn" aria-pressed="false">
+    <span><span class="lr-name">Chinese Labels</span><br><span class="lr-sub">1,510 IAU names in Chinese · NADC</span></span>
+    <span class="sw" aria-hidden="true"></span>
+  </button>
+  <button class="layer-row" id="tSite" aria-pressed="true">
+    <span><span class="lr-name">Landing Sites</span><br><span class="lr-sub">Apollo · Luna · Chang'e missions</span></span>
+    <span class="sw" aria-hidden="true"></span>
+  </button>
+  <button class="layer-row" id="tGrid" aria-pressed="true">
+    <span><span class="lr-name">Graticule</span><br><span class="lr-sub">Latitude / longitude, every 30°</span></span>
+    <span class="sw" aria-hidden="true"></span>
+  </button>
+</div>
+
+<div class="pop" id="popInfo" hidden role="dialog" aria-label="About this page">
+  <p class="kicker">AntV L7 · 3.0.0-alpha.3</p>
+  <h1>Moon Map</h1>
+  <p class="claim">This Moon is <strong>not a screenshot — it is rendered live by L7 layers</strong>: a bitmap layer wrapped on the globe view, with labels and landing sites stacked on top. Switch basemaps and projection from the controls, then drag and scroll to explore.</p>
+  <p class="meta">
+    Basemap styles (all real data):<br>
+    · Imagery — NASA LROC WAC global color mosaic (NASA SVS "CGI Moon Kit", lroc_color_2k.jpg);<br>
+    · Satellite — NASA LOLA laser altimetry (CGI Moon Kit ldem_16.tif, km above r = 1737.4 km) colorized in a natural Earth-satellite palette with hillshade;<br>
+    · Elevation — same LOLA grid, contrast-boosted shaded relief (2–98% stretch, dual-azimuth hillshade);<br>
+    Graticule: every 30°, toggleable.<br>
+    Craters: 54 major craters with name, coordinates and diameter, compiled from IAU / USGS public data.<br>
+    Landing sites: public records of Apollo, Luna and Chang'e missions.<br>
+    Chinese labels: 1,510 official IAU lunar names in Chinese, from the <em>Chinese Lunar Nomenclature Map</em> dataset (v3) by the National Astronomical Data Center, DOI: 10.12149/100891.<br>
+    Engine: <a href="https://l7.antv.vision" target="_blank" rel="noopener">l7.antv.vision</a> · @antv/l7 3.0.0-alpha.3
+  </p>
+</div>
+
+<div id="status">Loading the Moon…</div>
+
+    <script src="data/craters.js"></script>
+    <script src="data/cn-features.js"></script>
+    <script src="https://unpkg.com/@antv/l7@3.0.0-alpha.3/dist/l7.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var statusEl = document.getElementById('status');
+  function fail(msg) {
+    statusEl.textContent = msg;
+    statusEl.className = 'err';
+  }
+
+  if (typeof L7 === 'undefined') {
+    fail('Failed to load the L7 script (network issue?). Refresh later, or visit l7.antv.vision for the engine docs.');
+    return;
+  }
+
+  var cnFC = {
+    type: 'FeatureCollection',
+    features: CN_FEATURES.map(function (f) {
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [f[0], f[1]] },
+        properties: { name: f[2], cat: f[3], diameter: f[4] }
+      };
+    })
+  };
+
+  var STYLES = {
+    // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, lroc_color_2k.jpg)
+    // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
+    // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
+    img: 'assets/lroc-color-2k.jpg',
+    topo: 'assets/lola-topo-natural.jpg',
+    dem: 'assets/lola-shaded.jpg'
+  };
+
+  // ---------- shared state ----------
+  var currentMode = 'globe';
+  var currentStyle = 'img';
+  var layerState = { labels: true, sites: true, grid: true, cn: false };
+  var HOME = {
+    globe: { longitude: 0, latitude: 0, zoom: 0.2 },
+    flat: { longitude: 0, latitude: 0, zoom: 2.0 }
+  };
+  var scenes = {}; // mode -> scene
+
+  function tooltip(info) {
+    var p = info && info.properties;
+    if (!p) return null;
+    if (p.detail) return p.name + ' — ' + p.detail;
+    if (p.cat) return p.name + ' · ' + p.cat + (p.diameter ? ' · ~' + p.diameter + ' km' : '');
+    if (p.diameter) return p.name + ' · ~' + p.diameter + ' km across';
+    return p.name || null;
+  }
+
+  function baseBounds(mode) {
+    // flat (Web Mercator) cannot project the poles; clamp to Mercator limits
+    return mode === 'globe' ? [-180, -90, 180, 90] : [-180, -85.05, 180, 85.05];
+  }
+
+  function addBaseLayer(map, mode, image, attempt) {
+    // retry transient image-load failures
+    attempt = attempt || 0;
+    return map.addLayer({
+      id: 'moon-base',
+      type: 'bitmap',
+      image: image,
+      bounds: baseBounds(mode),
+      opacity: 1
+    }).catch(function (e) {
+      if (attempt < 3) {
+        return new Promise(function (res) { setTimeout(res, 1500); }).then(function () {
+          return addBaseLayer(map, mode, image, attempt + 1);
+        });
+      }
+      throw e;
+    });
+  }
+
+  function addAllLayers(map, mode) {
+    return addBaseLayer(map, mode, STYLES[currentStyle]).then(function () {
+      return map.addLayer({
+        id: 'graticule',
+        type: 'line',
+        data: graticuleFC,
+        color: '#ffffff',
+        width: 1.2,
+        opacity: 0.5,
+        visible: layerState.grid
+      });
+    }).then(function () {
+      return map.addLayer({
+        id: 'mare-labels',
+        type: 'text',
+        data: mareFC,
+        text: function (d) { return (d && d.properties && d.properties.name) || ''; },
+        fontSize: 13,
+        fill: '#dfe7f2',
+        haloColor: '#060a12',
+        collision: true,
+        opacity: 0.92,
+        visible: layerState.labels
+      });
+    }).then(function () {
+      return map.addLayer({
+        id: 'crater-labels',
+        type: 'text',
+        data: bigCraterFC,
+        text: function (d) { return (d && d.properties && d.properties.name) || ''; },
+        fontSize: 11,
+        fill: '#b9c4d4',
+        haloColor: '#060a12',
+        collision: true,
+        opacity: 0.85,
+        visible: layerState.labels
+      });
+    }).then(function () {
+      return map.addLayer({
+        id: 'cn-labels',
+        type: 'text',
+        data: cnFC,
+        text: function (d) { return (d && d.properties && d.properties.name) || ''; },
+        fontSize: 10,
+        fill: '#bfe8cf',
+        haloColor: '#060a12',
+        collision: true,
+        opacity: 0.9,
+        visible: layerState.cn
+      });
+    }).then(function () {
+      return map.addLayer({
+        id: 'site-points',
+        type: 'point',
+        data: siteFC,
+        shape: 'circle',
+        radius: 4.5,
+        fill: '#f4c86a',
+        stroke: '#ffffff',
+        strokeWidth: 1.4,
+        visible: layerState.sites
+      });
+    }).then(function () {
+      return map.addLayer({
+        id: 'site-labels',
+        type: 'text',
+        data: siteLabelFC,
+        text: function (d) { return (d && d.properties && d.properties.name) || ''; },
+        fontSize: 11,
+        fill: '#f4c86a',
+        haloColor: '#060a12',
+        anchor: [0, 0.5],
+        offset: [9, 0],
+        collision: true,
+        visible: layerState.sites
+      });
+    });
+  }
+
+  function buildScene(mode) {
+    if (scenes[mode]) return Promise.resolve(scenes[mode]);
+    var home = HOME[mode];
+    var map = new L7.Map({
+      container: mode === 'globe' ? 'mapGlobe' : 'mapFlat',
+      map: {
+        type: mode === 'globe' ? 'globe' : 'cartesian',
+        center: [home.longitude, home.latitude],
+        zoom: home.zoom
+      },
+      tooltip: tooltip
+    });
+    window['__moonMap_' + mode] = map;
+    scenes[mode] = map;
+    return map.ready.then(function () {
+      return addAllLayers(map, mode);
+    }).then(function () {
+      return map;
+    });
+  }
+
+  function activeMap() { return scenes[currentMode]; }
+
+  buildScene('globe').then(function () {
+    statusEl.hidden = true;
+  }).catch(function (e) {
+    fail('Render error: ' + (e && e.message ? e.message : 'unknown') + '. Please refresh.');
+  });
+
+  // ---------- basemap style switch ----------
+  function applyStyle(key) {
+    currentStyle = key;
+    var map = activeMap();
+    if (!map) return;
+    map.updateLayer('moon-base', { image: STYLES[key] }).catch(function () {
+      map.removeLayer('moon-base');
+      addBaseLayer(map, currentMode, STYLES[key]).catch(function () {});
+    });
+  }
+
+  // ---------- globe / flat toggle ----------
+  var viewBtn = document.getElementById('btnView');
+  var icoGlobe = document.getElementById('icoGlobe');
+  var icoFlat = document.getElementById('icoFlat');
+  viewBtn.addEventListener('click', function () {
+    var next = currentMode === 'globe' ? 'flat' : 'globe';
+    var building = next;
+    viewBtn.disabled = true;
+    buildScene(next).then(function () {
+      currentMode = building;
+      document.getElementById('mapGlobe').hidden = currentMode !== 'globe';
+      document.getElementById('mapFlat').hidden = currentMode !== 'flat';
+      viewBtn.setAttribute('aria-pressed', currentMode === 'globe' ? 'true' : 'false');
+      icoGlobe.style.display = currentMode === 'globe' ? '' : 'none';
+      icoFlat.style.display = currentMode === 'globe' ? 'none' : '';
+      viewBtn.disabled = false;
+    }).catch(function (e) {
+      viewBtn.disabled = false;
+      fail('Render error: ' + (e && e.message ? e.message : 'unknown') + '. Please refresh.');
+    });
+  });
+
+  // ---------- layer toggles ----------
+  function bindToggle(btnId, apply) {
+    var btn = document.getElementById(btnId);
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      apply(next);
+    });
+  }
+  bindToggle('tGrid', function (v) { layerState.grid = v; var m = activeMap(); if (m) m.updateLayer('graticule', { visible: v }).catch(function () {}); });
+  bindToggle('tLabel', function (v) {
+    layerState.labels = v;
+    var m = activeMap(); if (!m) return;
+    m.updateLayer('mare-labels', { visible: v }).catch(function () {});
+    m.updateLayer('crater-labels', { visible: v }).catch(function () {});
+  });
+  bindToggle('tCn', function (v) { layerState.cn = v; var m = activeMap(); if (m) m.updateLayer('cn-labels', { visible: v }).catch(function () {}); });
+  bindToggle('tSite', function (v) {
+    layerState.sites = v;
+    var m = activeMap(); if (!m) return;
+    m.updateLayer('site-points', { visible: v }).catch(function () {});
+    m.updateLayer('site-labels', { visible: v }).catch(function () {});
+  });
+
+  // ---------- zoom ----------
+  document.getElementById('zin').addEventListener('click', function () {
+    var m = activeMap(); if (m) m.setZoom(m.getZoom() + 0.6);
+  });
+  document.getElementById('zout').addEventListener('click', function () {
+    var m = activeMap(); if (m) m.setZoom(m.getZoom() - 0.6);
+  });
+  document.getElementById('zreset').addEventListener('click', function () {
+    var m = activeMap(); if (!m) return;
+    var home = HOME[currentMode];
+    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, duration: 700 });
+  });
+
+  // ---------- popovers ----------
+  function popover(id, btnId) {
+    var btn = document.getElementById(btnId);
+    var pop = document.getElementById(id);
+    function setOpen(open) {
+      pop.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      // close the other popovers
+      ['popBasemap', 'popLayers', 'popInfo'].forEach(function (pid) {
+        if (pid !== id) {
+          document.getElementById(pid).hidden = true;
+          document.getElementById(pid === 'popBasemap' ? 'btnBasemap' : pid === 'popLayers' ? 'btnLayers' : 'infoBtn').setAttribute('aria-expanded', 'false');
+        }
+      });
+      setOpen(pop.hidden);
+    });
+    pop.addEventListener('click', function (e) { e.stopPropagation(); });
+    return { pop: pop, btn: btn, setOpen: setOpen };
+  }
+  var basemapCtl = popover('popBasemap', 'btnBasemap');
+  var layersCtl = popover('popLayers', 'btnLayers');
+  var infoCtl = popover('popInfo', 'infoBtn');
+  document.addEventListener('click', function () {
+    basemapCtl.setOpen(false);
+    layersCtl.setOpen(false);
+    infoCtl.setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      basemapCtl.setOpen(false);
+      layersCtl.setOpen(false);
+      infoCtl.setOpen(false);
+    }
+  });
+
+  // style cards
+  (function () {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.style-card'));
+    cards.forEach(function (card) {
+      card.addEventListener('click', function () {
+        var key = card.getAttribute('data-style');
+        if (!STYLES[key]) return;
+        cards.forEach(function (c) {
+          c.setAttribute('aria-pressed', c === card ? 'true' : 'false');
+        });
+        applyStyle(key);
+        basemapCtl.setOpen(false);
+      });
+    });
+  })();
+})();
+</script>
+</body>
+</html>
