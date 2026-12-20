@@ -44,6 +44,9 @@
   <button class="ctl" id="btnLayers" aria-expanded="false" aria-controls="popLayers" title="Layers">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"></circle><line x1="4" y1="12" x2="20" y2="12"></line><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"></circle><line x1="4" y1="17" x2="20" y2="17"></line><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"></circle></svg>
   </button>
+  <button class="ctl" id="btnSun" aria-expanded="false" aria-controls="popSun" title="Sunlight">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line><line x1="4.9" y1="4.9" x2="7" y2="7"></line><line x1="17" y1="17" x2="19.1" y2="19.1"></line><line x1="4.9" y1="19.1" x2="7" y2="17"></line><line x1="17" y1="7" x2="19.1" y2="4.9"></line></svg>
+  </button>
   <button class="ctl" id="btnView" aria-pressed="true" title="Toggle globe / flat projection">
     <svg id="icoGlobe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"></path></svg>
     <svg id="icoFlat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><path d="M3 12h18"></path><path d="M9 5c2 4.5 2 9.5 0 14"></path><path d="M15 5c-2 4.5-2 9.5 0 14"></path></svg>
@@ -105,8 +108,30 @@
   </button>
 </div>
 
+<div class="pop" id="popSun" hidden role="dialog" aria-label="Sunlight">
+  <div class="pop-title">Sunlight</div>
+  <button class="layer-row" id="tSun" aria-pressed="true">
+    <span><span class="lr-name">Day / Night</span><br><span class="lr-sub">Real sub-solar point, live terminator</span></span>
+    <span class="sw" aria-hidden="true"></span>
+  </button>
+  <div class="sun-time">
+    <div class="sun-clock"><span id="sunPhase">—</span><span id="sunClock">—</span></div>
+    <input type="range" id="sunScrub" min="-14.75" max="14.75" step="0.02" value="0" aria-label="Time offset from now, in days">
+    <div class="sun-row">
+      <button class="sun-btn" id="sunPlay" aria-pressed="false" title="Play / pause">
+        <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 19 12 7 20"></polygon></svg>
+        <svg id="icoPause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+      </button>
+      <button class="sun-btn sun-speed" data-speed="0" aria-pressed="true">Live</button>
+      <button class="sun-btn sun-speed" data-speed="3600" aria-pressed="false">1s = 1h</button>
+      <button class="sun-btn sun-speed" data-speed="86400" aria-pressed="false">1s = 1d</button>
+      <button class="sun-btn" id="sunNow" title="Back to now">Now</button>
+    </div>
+  </div>
+</div>
+
 <div class="pop" id="popInfo" hidden role="dialog" aria-label="About this page">
-  <p class="kicker">AntV L7 · 3.0.0-alpha.3</p>
+  <p class="kicker">AntV L7 · 3.0.0-alpha.4</p>
   <h1>Moon Map</h1>
   <p class="claim">This Moon is <strong>not a screenshot — it is rendered live by L7 layers</strong>: a bitmap layer wrapped on the globe view, with labels and landing sites stacked on top. Switch basemaps and projection from the controls, then drag and scroll to explore.</p>
   <p class="meta">
@@ -119,7 +144,7 @@
     Craters: 54 major craters with name, coordinates and diameter, compiled from IAU / USGS public data.<br>
     Landing sites: public records of Apollo, Luna and Chang'e missions.<br>
     Chinese labels: 1,510 official IAU lunar names in Chinese, from the <em>Chinese Lunar Nomenclature Map</em> dataset (v3) by the National Astronomical Data Center, DOI: 10.12149/100891.<br>
-    Engine: <a href="https://l7.antv.vision" target="_blank" rel="noopener">l7.antv.vision</a> · @antv/l7 3.0.0-alpha.3
+    Engine: <a href="https://l7.antv.vision" target="_blank" rel="noopener">l7.antv.vision</a> · @antv/l7 3.0.0-alpha.4
   </p>
 </div>
 

@@ -9,7 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@antv/l7": "3.0.0-alpha.3"
+    "@antv/l7": "3.0.0-alpha.4",
+    "astronomy-engine": "^2.1.19"
   },
   "devDependencies": {
     "vite": "^6.0.0"

@@ -2,6 +2,7 @@ import * as L7 from '@antv/l7';
 import './style.css';
 import { mareFC, bigCraterFC, siteFC, siteLabelFC, graticuleFC } from './data/craters.js';
 import { CN_FEATURES } from './data/cn-features.js';
+import { subSolar, moonPhase } from './sun.js';
 
 (function () {
   'use strict';
@@ -45,6 +46,68 @@ import { CN_FEATURES } from './data/cn-features.js';
     flat: { longitude: 0, latitude: 0, zoom: 2.0 }
   };
   var scenes = {}; // mode -> scene
+
+  // ---------- sunlight state ----------
+  var sunOn = true;
+  var sunSpeed = 0; // 0 = live, else simulated ms advanced per real second
+  var sunPlaying = false;
+  var simTime = Date.now(); // absolute simulated UTC ms
+  var rafId = 0;
+  var lastTick = 0;
+  var LIGHTING = { ambient: 0.06, softness: 0.12 };
+
+  function currentLighting() {
+    if (!sunOn) return null;
+    var sun = subSolar(new Date(simTime));
+    return { sun: sun, ambient: LIGHTING.ambient, softness: LIGHTING.softness };
+  }
+
+  function applySun() {
+    var m = scenes.globe;
+    if (m) m.setLighting(currentLighting());
+  }
+
+  function fmtClock(ms) {
+    var d = new Date(ms);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) +
+      ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+  }
+
+  function updateSunUi() {
+    var phase = moonPhase(new Date(simTime));
+    var phaseEl = document.getElementById('sunPhase');
+    var clockEl = document.getElementById('sunClock');
+    var scrub = document.getElementById('sunScrub');
+    if (phaseEl) phaseEl.textContent = phase.name + ' · ' + Math.round(phase.illum * 100) + '% lit';
+    if (clockEl) clockEl.textContent = fmtClock(simTime);
+    if (scrub && document.activeElement !== scrub) {
+      scrub.value = Math.max(-14.75, Math.min(14.75, (simTime - Date.now()) / 86400000));
+    }
+  }
+
+  function tick(ts) {
+    if (!sunPlaying) { rafId = 0; return; }
+    if (sunSpeed > 0) {
+      if (lastTick) simTime += (ts - lastTick) * sunSpeed;
+      lastTick = ts;
+      applySun();
+      updateSunUi();
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function setPlaying(on) {
+    sunPlaying = on;
+    lastTick = 0;
+    var btn = document.getElementById('sunPlay');
+    if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var ip = document.getElementById('icoPlay'), ipa = document.getElementById('icoPause');
+    if (ip) ip.style.display = on ? 'none' : '';
+    if (ipa) ipa.style.display = on ? '' : 'none';
+    if (on && !rafId) rafId = requestAnimationFrame(tick);
+    if (!on && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
 
   function tooltip(info) {
     var p = info && info.properties;
@@ -163,11 +226,10 @@ import { CN_FEATURES } from './data/cn-features.js';
     var home = HOME[mode];
     var map = new L7.Map({
       container: mode === 'globe' ? 'mapGlobe' : 'mapFlat',
-      map: {
-        type: mode === 'globe' ? 'globe' : 'cartesian',
-        center: [home.longitude, home.latitude],
-        zoom: home.zoom
-      },
+      map: Object.assign(
+        { type: mode === 'globe' ? 'globe' : 'cartesian', center: [home.longitude, home.latitude], zoom: home.zoom },
+        mode === 'globe' ? { lighting: currentLighting() } : {}
+      ),
       tooltip: tooltip
     });
     window['__moonMap_' + mode] = map;
@@ -227,6 +289,9 @@ import { CN_FEATURES } from './data/cn-features.js';
       viewBtn.setAttribute('aria-pressed', currentMode === 'globe' ? 'true' : 'false');
       icoGlobe.style.display = currentMode === 'globe' ? '' : 'none';
       icoFlat.style.display = currentMode === 'globe' ? 'none' : '';
+      // lighting renders only in the globe view; hide the sunlight controls in flat mode
+      document.getElementById('btnSun').hidden = currentMode !== 'globe';
+      if (currentMode !== 'globe') sunCtl.setOpen(false);
       viewBtn.disabled = false;
     }).catch(function (e) {
       viewBtn.disabled = false;
@@ -295,16 +360,19 @@ import { CN_FEATURES } from './data/cn-features.js';
   }
   var basemapCtl = popover('popBasemap', 'btnBasemap');
   var layersCtl = popover('popLayers', 'btnLayers');
+  var sunCtl = popover('popSun', 'btnSun');
   var infoCtl = popover('popInfo', 'infoBtn');
   document.addEventListener('click', function () {
     basemapCtl.setOpen(false);
     layersCtl.setOpen(false);
+    sunCtl.setOpen(false);
     infoCtl.setOpen(false);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       basemapCtl.setOpen(false);
       layersCtl.setOpen(false);
+      sunCtl.setOpen(false);
       infoCtl.setOpen(false);
     }
   });
@@ -324,4 +392,48 @@ import { CN_FEATURES } from './data/cn-features.js';
       });
     });
   })();
+
+  // ---------- sunlight controls ----------
+  bindToggle('tSun', function (v) {
+    sunOn = v;
+    applySun();
+  });
+
+  document.getElementById('sunPlay').addEventListener('click', function () {
+    setPlaying(!sunPlaying);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.sun-speed'), function (btn) {
+    btn.addEventListener('click', function () {
+      sunSpeed = Number(btn.getAttribute('data-speed'));
+      Array.prototype.forEach.call(document.querySelectorAll('.sun-speed'), function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      if (sunSpeed > 0) setPlaying(true);
+    });
+  });
+
+  document.getElementById('sunNow').addEventListener('click', function () {
+    simTime = Date.now();
+    setPlaying(false);
+    applySun();
+    updateSunUi();
+  });
+
+  document.getElementById('sunScrub').addEventListener('input', function (e) {
+    simTime = Date.now() + Number(e.target.value) * 86400000;
+    applySun();
+    updateSunUi();
+  });
+
+  // live clock / phase refresh when idle in live mode
+  setInterval(function () {
+    if (!sunPlaying && sunSpeed === 0) {
+      simTime = Date.now();
+      if (sunOn) applySun();
+      updateSunUi();
+    }
+  }, 60000);
+
+  updateSunUi();
 })();
