@@ -11,6 +11,7 @@ The bitmap basemap is wrapped on L7's globe view, with text, point and line laye
   <li>Globe / flat (Web Mercator) projection toggle, dual lazy-built scenes</li>
   <li>Three real-data basemaps: NASA LROC imagery, LOLA natural-color elevation, LOLA shaded relief</li>
   <li>Layers: mare &amp; crater labels, 1,510 Chinese lunar names (toggleable), landing sites, 30° graticule</li>
+  <li>Real-time sunlight: live sub-solar point lighting, ±14.75-day time scrubber with playback (Live / 1s = 1h / 1s = 1d), moon phase readout</li>
   <li>Icon-only toolbar, zoom control component, hover tooltips</li>
 </ul>
 
