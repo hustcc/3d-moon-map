@@ -52,6 +52,17 @@ import { subSolar, moonPhase } from './sun.js';
   var GLOBE_BOUNDS = [[-180, -90], [180, 90]];
   var GLOBE_FIT_PADDING = 0.4;
 
+  // fitBounds is instant, so ask L7 for the fitted camera first, restore the
+  // current view synchronously (before the next frame paints), then fly.
+  function flyToGlobeHome(m, duration) {
+    var center = m.getCenter();
+    var from = { zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() };
+    m.fitBounds(GLOBE_BOUNDS, { padding: GLOBE_FIT_PADDING });
+    var target = { longitude: 0, latitude: 0, zoom: m.getZoom() };
+    m.setCamera({ longitude: center[0], latitude: center[1], zoom: from.zoom, bearing: from.bearing, pitch: from.pitch });
+    m.flyTo(Object.assign(target, { bearing: 0, duration: duration }));
+  }
+
   // ---------- sunlight state ----------
   var sunOn = true;
   var sunSpeed = 0; // 0 = live, else simulated ms advanced per real second
@@ -338,7 +349,7 @@ import { subSolar, moonPhase } from './sun.js';
   });
   document.getElementById('zreset').addEventListener('click', function () {
     var m = activeMap(); if (!m) return;
-    if (currentMode === 'globe') { m.fitBounds(GLOBE_BOUNDS, { padding: GLOBE_FIT_PADDING }); return; }
+    if (currentMode === 'globe') { flyToGlobeHome(m, 700); return; }
     var home = HOME[currentMode];
     m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, bearing: 0, duration: 700 });
   });
