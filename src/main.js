@@ -54,7 +54,7 @@ import { subSolar, moonPhase } from './sun.js';
   var simTime = Date.now(); // absolute simulated UTC ms
   var rafId = 0;
   var lastTick = 0;
-  var LIGHTING = { ambient: 0.18, softness: 0.12 };
+  var LIGHTING = { ambient: 0.25, softness: 0.12 };
 
   function currentLighting() {
     if (!sunOn) return null;
