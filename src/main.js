@@ -333,7 +333,7 @@ import { subSolar, moonPhase } from './sun.js';
   document.getElementById('zreset').addEventListener('click', function () {
     var m = activeMap(); if (!m) return;
     var home = HOME[currentMode];
-    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, duration: 700 });
+    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, bearing: 0, duration: 700 });
   });
 
   // ---------- popovers ----------
