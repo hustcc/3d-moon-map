@@ -47,17 +47,10 @@ import { subSolar, moonPhase } from './sun.js';
   };
   var scenes = {}; // mode -> scene
 
-  // The globe's on-screen size follows the smaller viewport dimension and
-  // slightly overflows it (~3%) at the base zoom; on portrait containers zoom
-  // out just enough to fit the width with a ~0.1% margin on each side.
-  function homeZoom(mode) {
-    var home = HOME[mode];
-    var el = document.getElementById(mode === 'globe' ? 'mapGlobe' : 'mapFlat');
-    var w = el ? el.clientWidth : 0;
-    var h = el ? el.clientHeight : 0;
-    if (mode === 'globe' && w && h > w) return home.zoom + Math.log2(0.998 / 1.032);
-    return home.zoom;
-  }
+  // Fit the whole globe via fitBounds; padding is the CSS-pixel margin on
+  // each side (~0.1% of the viewport width).
+  var GLOBE_BOUNDS = [[-180, -90], [180, 90]];
+  var GLOBE_FIT_PADDING = 0.4;
 
   // ---------- sunlight state ----------
   var sunOn = true;
@@ -239,7 +232,7 @@ import { subSolar, moonPhase } from './sun.js';
     var map = new L7.Map({
       container: mode === 'globe' ? 'mapGlobe' : 'mapFlat',
       map: Object.assign(
-        { type: mode === 'globe' ? 'globe' : 'cartesian', center: [home.longitude, home.latitude], zoom: homeZoom(mode) },
+        { type: mode === 'globe' ? 'globe' : 'cartesian', center: [home.longitude, home.latitude], zoom: home.zoom },
         mode === 'globe' ? { lighting: currentLighting() } : {}
       ),
       tooltip: tooltip
@@ -247,6 +240,7 @@ import { subSolar, moonPhase } from './sun.js';
     window['__moonMap_' + mode] = map;
     scenes[mode] = map;
     return map.ready.then(function () {
+      if (mode === 'globe') map.fitBounds(GLOBE_BOUNDS, { padding: GLOBE_FIT_PADDING });
       return addAllLayers(map, mode);
     }).then(function () {
       return map;
@@ -344,8 +338,9 @@ import { subSolar, moonPhase } from './sun.js';
   });
   document.getElementById('zreset').addEventListener('click', function () {
     var m = activeMap(); if (!m) return;
+    if (currentMode === 'globe') { m.fitBounds(GLOBE_BOUNDS, { padding: GLOBE_FIT_PADDING }); return; }
     var home = HOME[currentMode];
-    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: homeZoom(currentMode), bearing: 0, duration: 700 });
+    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, bearing: 0, duration: 700 });
   });
 
   // ---------- popovers ----------
