@@ -26,7 +26,7 @@ import { CN_FEATURES } from './data/cn-features.js';
     // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, lroc_color_2k.jpg)
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
-    img: 'assets/lroc-color-4k.jpg',
+    img: 'assets/lroc-color-8k.jpg',
     topo: 'assets/lola-topo-natural.jpg',
     dem: 'assets/lola-shaded.jpg'
   };
