@@ -24,12 +24,14 @@ import { CN_FEATURES } from './data/cn-features.js';
 
   var STYLES = {
     // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, lroc_color_2k.jpg)
+    //         first painted at 4K for a fast first screen, silently upgraded to 8K once loaded
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
-    img: 'assets/lroc-color-8k.jpg',
+    img: 'assets/lroc-color-4k.jpg',
     topo: 'assets/lola-topo-natural.jpg',
     dem: 'assets/lola-shaded.jpg'
   };
+  var IMG_HD = 'assets/lroc-color-8k.jpg';
 
   // ---------- shared state ----------
   var currentMode = 'globe';
@@ -178,9 +180,23 @@ import { CN_FEATURES } from './data/cn-features.js';
 
   buildScene('globe').then(function () {
     statusEl.hidden = true;
+    upgradeBaseHd();
   }).catch(function (e) {
     fail('Render error: ' + (e && e.message ? e.message : 'unknown') + '. Please refresh.');
   });
+
+  // silently upgrade the color basemap to 8K in the background
+  function upgradeBaseHd() {
+    var img = new Image();
+    img.onload = function () {
+      STYLES.img = IMG_HD;
+      if (currentStyle === 'img') {
+        var map = activeMap();
+        if (map) map.updateLayer('moon-base', { image: IMG_HD }).catch(function () {});
+      }
+    };
+    img.src = IMG_HD;
+  }
 
   // ---------- basemap style switch ----------
   function applyStyle(key) {
