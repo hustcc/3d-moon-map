@@ -308,4 +308,3 @@
 .sun-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sun-btn[aria-pressed="true"] { background: rgba(120, 170, 255, 0.22); border-color: rgba(120, 170, 255, 0.5); }
 .sun-btn svg { width: 11px; height: 11px; }
-.sun-btn#sunNow { margin-left: auto; }
