@@ -47,14 +47,15 @@ import { subSolar, moonPhase } from './sun.js';
   };
   var scenes = {}; // mode -> scene
 
-  // The globe's on-screen size follows the viewport height; on portrait
-  // containers it would overflow the width, so zoom out to fit (~90% of width).
+  // The globe's on-screen size follows the smaller viewport dimension and
+  // slightly overflows it (~3%) at the base zoom; on portrait containers zoom
+  // out just enough to fit the width with a ~0.1% margin on each side.
   function homeZoom(mode) {
     var home = HOME[mode];
     var el = document.getElementById(mode === 'globe' ? 'mapGlobe' : 'mapFlat');
     var w = el ? el.clientWidth : 0;
     var h = el ? el.clientHeight : 0;
-    if (mode === 'globe' && w && h > w) return home.zoom - Math.log2(h / (w * 0.9));
+    if (mode === 'globe' && w && h > w) return home.zoom + Math.log2(0.998 / 1.032);
     return home.zoom;
   }
 
