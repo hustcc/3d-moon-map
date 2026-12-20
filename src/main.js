@@ -27,9 +27,12 @@ import { CN_FEATURES } from './data/cn-features.js';
     //         first painted at 4K for a fast first screen, silently upgraded to 8K once loaded
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
+    // hand  = hand-drawn storybook style, generated from the LROC color mosaic
+    //         (luminance quantized into 5 flat tones, paper-grain overlay; same real data)
     img: 'assets/lroc-color-4k.jpg',
     topo: 'assets/lola-topo-natural.jpg',
-    dem: 'assets/lola-shaded.jpg'
+    dem: 'assets/lola-shaded.jpg',
+    hand: 'assets/moon-handdrawn.jpg'
   };
   var IMG_HD = 'assets/lroc-color-8k.jpg';
 
