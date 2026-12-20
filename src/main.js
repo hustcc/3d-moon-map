@@ -47,6 +47,17 @@ import { subSolar, moonPhase } from './sun.js';
   };
   var scenes = {}; // mode -> scene
 
+  // The globe's on-screen size follows the viewport height; on portrait
+  // containers it would overflow the width, so zoom out to fit (~90% of width).
+  function homeZoom(mode) {
+    var home = HOME[mode];
+    var el = document.getElementById(mode === 'globe' ? 'mapGlobe' : 'mapFlat');
+    var w = el ? el.clientWidth : 0;
+    var h = el ? el.clientHeight : 0;
+    if (mode === 'globe' && w && h > w) return home.zoom - Math.log2(h / (w * 0.9));
+    return home.zoom;
+  }
+
   // ---------- sunlight state ----------
   var sunOn = true;
   var sunSpeed = 0; // 0 = live, else simulated ms advanced per real second
@@ -227,7 +238,7 @@ import { subSolar, moonPhase } from './sun.js';
     var map = new L7.Map({
       container: mode === 'globe' ? 'mapGlobe' : 'mapFlat',
       map: Object.assign(
-        { type: mode === 'globe' ? 'globe' : 'cartesian', center: [home.longitude, home.latitude], zoom: home.zoom },
+        { type: mode === 'globe' ? 'globe' : 'cartesian', center: [home.longitude, home.latitude], zoom: homeZoom(mode) },
         mode === 'globe' ? { lighting: currentLighting() } : {}
       ),
       tooltip: tooltip
@@ -333,7 +344,7 @@ import { subSolar, moonPhase } from './sun.js';
   document.getElementById('zreset').addEventListener('click', function () {
     var m = activeMap(); if (!m) return;
     var home = HOME[currentMode];
-    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, bearing: 0, duration: 700 });
+    m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: homeZoom(currentMode), bearing: 0, duration: 700 });
   });
 
   // ---------- popovers ----------
