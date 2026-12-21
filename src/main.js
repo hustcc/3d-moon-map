@@ -47,10 +47,10 @@ import { subSolar, moonPhase } from './sun.js';
   };
   var scenes = {}; // mode -> scene
 
-  // Globe home view: fit the whole globe with a 0.4 CSS px margin on each
-  // side (diameter ≈ min(viewport w, h) − 0.8 px) via L7 fitBounds.
+  // Globe home view: fit the whole globe with a 4 CSS px margin on each
+  // side (diameter ≈ min(viewport w, h) − 8 px) via L7 fitBounds.
   var GLOBE_BOUNDS = [[-180, -85], [180, 85]];
-  var GLOBE_HOME = { padding: 0.4 };
+  var GLOBE_HOME = { padding: 4 };
 
   // ---------- sunlight state ----------
   var sunOn = true;
@@ -338,7 +338,7 @@ import { subSolar, moonPhase } from './sun.js';
   });
   document.getElementById('zreset').addEventListener('click', function () {
     var m = activeMap(); if (!m) return;
-    if (currentMode === 'globe') { m.fitBounds(GLOBE_BOUNDS, { padding: 0.4, duration: 700 }); return; }
+    if (currentMode === 'globe') { m.fitBounds(GLOBE_BOUNDS, { padding: 4, duration: 700 }); return; }
     var home = HOME.flat;
     m.flyTo({ longitude: home.longitude, latitude: home.latitude, zoom: home.zoom, bearing: 0, duration: 700 });
   });
