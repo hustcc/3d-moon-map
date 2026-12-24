@@ -26,7 +26,7 @@ export async function setupEstate(map) {
     type: 'draw',
     mode: 'static', // static hides the draw toolbar until the user starts
     autoSelect: false,
-    buttons: ['polygon', 'delete', 'clear'],
+    buttons: [], // draw mode is toggled from the estate panel; no edit toolbar
     modeOptions: { polygon: { continueDrawing: true } }, // stay in polygon mode after each plot
     position: 'bottom-left',
     hints: {
