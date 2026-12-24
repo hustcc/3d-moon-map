@@ -25,8 +25,9 @@ import { initEstate, registerMap } from './estate/index.js';
   };
 
   var STYLES = {
-    // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, lroc_color_2k.jpg)
-    //         first painted at 4K for a fast first screen, silently upgraded to 8K once loaded
+    // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, 16K source)
+    //         4K bitmap painted first for a fast first screen, then a XYZ
+    //         tile pyramid (z0–z6, cut from the 16K mosaic) sharpens on top
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
     // hand  = hand-drawn storybook style, generated from the LROC color mosaic
@@ -36,7 +37,7 @@ import { initEstate, registerMap } from './estate/index.js';
     dem: 'assets/lola-shaded.jpg',
     hand: 'assets/moon-handdrawn.jpg'
   };
-  var IMG_HD = 'assets/lroc-color-8k.jpg';
+  var TILE_URL = 'assets/tiles/{z}/{x}/{y}.jpg';
 
   // ---------- shared state ----------
   var currentMode = 'globe';
@@ -148,8 +149,24 @@ import { initEstate, registerMap } from './estate/index.js';
     });
   }
 
+  // XYZ tile pyramid (z0–z6) cut from the 16K LROC mosaic, layered over the
+  // 4K bitmap for zoomed-in sharpness; the bitmap also fills the polar caps
+  // beyond the Mercator tile limits. Tone-matched to the 4K bitmap so the
+  // seam is invisible.
+  function addTileLayer(map) {
+    return map.addLayer({
+      id: 'moon-tiles',
+      type: 'raster-tile',
+      data: TILE_URL,
+      maxTileZoom: 6,
+      opacity: 1
+    }).catch(function () {});
+  }
+
   function addAllLayers(map, mode) {
-    return addBaseLayer(map, mode, STYLES[currentStyle]).then(function () {
+    var base = addBaseLayer(map, mode, STYLES[currentStyle]);
+    if (currentStyle === 'img') base = base.then(function () { return addTileLayer(map); });
+    return base.then(function () {
       return map.addLayer({
         id: 'graticule',
         type: 'line',
@@ -254,24 +271,10 @@ import { initEstate, registerMap } from './estate/index.js';
 
   buildScene('globe').then(function () {
     statusEl.hidden = true;
-    upgradeBaseHd();
     initEstate();
   }).catch(function (e) {
     fail('Render error: ' + (e && e.message ? e.message : 'unknown') + '. Please refresh.');
   });
-
-  // silently upgrade the color basemap to 8K in the background
-  function upgradeBaseHd() {
-    var img = new Image();
-    img.onload = function () {
-      STYLES.img = IMG_HD;
-      if (currentStyle === 'img') {
-        var map = activeMap();
-        if (map) map.updateLayer('moon-base', { image: IMG_HD }).catch(function () {});
-      }
-    };
-    img.src = IMG_HD;
-  }
 
   // ---------- basemap style switch ----------
   function applyStyle(key) {
@@ -282,6 +285,12 @@ import { initEstate, registerMap } from './estate/index.js';
       map.removeLayer('moon-base');
       addBaseLayer(map, currentMode, STYLES[key]).catch(function () {});
     });
+    if (key === 'img') {
+      addTileLayer(map);
+    } else {
+      // removeLayer is synchronous (returns undefined), guard just in case
+      try { map.removeLayer('moon-tiles'); } catch (e) { /* already gone */ }
+    }
   }
 
   // ---------- globe / flat toggle ----------
