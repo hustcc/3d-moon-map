@@ -56,6 +56,15 @@
   </button>
 </div>
 
+<div class="estate-ctl" role="group" aria-label="Moon Estate">
+  <button class="ctl" id="btnEstate" aria-expanded="false" aria-controls="popEstate" title="Moon Estate">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+  </button>
+  <button class="ctl" id="btnEstateRules" aria-expanded="false" aria-controls="popEstateRules" title="Moon Estate rules">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="11" x2="12" y2="16"></line><circle cx="12" cy="8" r="0.5" fill="currentColor"></circle></svg>
+  </button>
+</div>
+
 <div class="mapctrl" role="group" aria-label="Zoom controls">
   <button class="ctl" id="zin" aria-label="Zoom in" title="Zoom in">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="6" x2="12" y2="18"></line><line x1="6" y1="12" x2="18" y2="12"></line></svg>
@@ -132,8 +141,40 @@
   </div>
 </div>
 
+<div class="pop" id="popEstate" hidden role="dialog" aria-label="Moon Estate">
+  <div class="pop-title">Moon Estate</div>
+  <div class="estate-actions">
+    <button class="sun-btn" id="estateDrawBtn" aria-pressed="false">Buy the Moon</button>
+    <span class="estate-hint">Draw a plot on the Moon, any shape — up to 1% of the lunar surface per plot</span>
+  </div>
+  <div class="estate-form" id="estateForm" hidden>
+    <div class="estate-quote">
+      <span>Area <strong id="estateArea">—</strong></span>
+      <span>Sunlight <strong id="estateSunlight">—</strong></span>
+      <span>Price <strong id="estatePrice">—</strong></span>
+    </div>
+    <input type="text" id="estateName" maxlength="24" placeholder="Name your plot (optional)">
+    <div class="estate-form-row">
+      <button class="sun-btn primary" id="estateBuy">Confirm purchase</button>
+      <button class="sun-btn" id="estateCancel">Cancel</button>
+    </div>
+  </div>
+  <div id="estateList"></div>
+</div>
+
+<div class="pop" id="popEstateRules" hidden role="dialog" aria-label="Moon Estate rules">
+  <div class="pop-title">Moon Estate Rules</div>
+  <ul class="estate-rules">
+    <li>Each plot is capped at 1% of the Moon's surface area.</li>
+    <li>Price depends on sunlight duration, terrain orientation and distance to the nearest landing site; the snapshot is locked when the deed is issued.</li>
+    <li>Plots are deduplicated on the S2 grid and cannot overlap existing ones.</li>
+    <li>Certificates are purely commemorative and have no legal effect.</li>
+    <li>Data is stored locally in your browser and survives page refreshes.</li>
+  </ul>
+</div>
+
 <div class="pop" id="popInfo" hidden role="dialog" aria-label="About this page">
-  <p class="kicker">AntV L7 · 3.0.0-alpha.4</p>
+  <p class="kicker">AntV L7 · 3.0.0</p>
   <h1>Moon Map</h1>
   <p class="claim">This Moon is <strong>not a screenshot — it is rendered live by L7 layers</strong>: a bitmap layer wrapped on the globe view, with labels and landing sites stacked on top. Switch basemaps and projection from the controls, then drag and scroll to explore.</p>
   <p class="meta">
@@ -146,11 +187,12 @@
     Craters: 54 major craters with name, coordinates and diameter, compiled from IAU / USGS public data.<br>
     Landing sites: public records of Apollo, Luna and Chang'e missions.<br>
     Chinese labels: 1,510 official IAU lunar names in Chinese, from the <em>Chinese Lunar Nomenclature Map</em> dataset (v3) by the National Astronomical Data Center, DOI: 10.12149/100891.<br>
-    Engine: <a href="https://l7.antv.vision" target="_blank" rel="noopener">l7.antv.vision</a> · @antv/l7 3.0.0-alpha.4
+    Engine: <a href="https://l7.antv.vision" target="_blank" rel="noopener">l7.antv.vision</a> · @antv/l7 3.0.0
   </p>
 </div>
 
 <div id="status">Loading the Moon…</div>
+<div id="estateToast" hidden></div>
 
 <div id="credit">Powered by <a href="https://l7.antv.vision" target="_blank" rel="noopener">AntV L7</a> · 数据来源：<a href="https://github.com/hustcc/3d-moon-map" target="_blank" rel="noopener">3d-moon-map</a></div>
     <script type="module" src="/src/main.js"></script>

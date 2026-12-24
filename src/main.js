@@ -3,6 +3,7 @@ import './style.css';
 import { mareFC, bigCraterFC, siteFC, siteLabelFC, graticuleFC } from './data/craters.js';
 import { CN_FEATURES } from './data/cn-features.js';
 import { subSolar, moonPhase } from './sun.js';
+import { initEstate, registerMap } from './estate/index.js';
 
 (function () {
   'use strict';
@@ -243,6 +244,8 @@ import { subSolar, moonPhase } from './sun.js';
       if (mode === 'globe') map.fitBounds(GLOBE_BOUNDS, GLOBE_HOME);
       return addAllLayers(map, mode);
     }).then(function () {
+      return registerMap(map);
+    }).then(function () {
       return map;
     });
   }
@@ -252,6 +255,7 @@ import { subSolar, moonPhase } from './sun.js';
   buildScene('globe').then(function () {
     statusEl.hidden = true;
     upgradeBaseHd();
+    initEstate();
   }).catch(function (e) {
     fail('Render error: ' + (e && e.message ? e.message : 'unknown') + '. Please refresh.');
   });
