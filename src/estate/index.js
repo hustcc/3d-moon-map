@@ -45,7 +45,7 @@ function renderPlots() {
 
 function fmtCountdown(ms) {
   const d = Math.ceil(ms / 86400000);
-  return d + ' 天后日出';
+  return d + 'd to sunrise';
 }
 
 // ---------- plot list ----------
@@ -56,7 +56,7 @@ function renderList() {
   if (!state.plots.length) {
     const empty = document.createElement('p');
     empty.className = 'estate-empty';
-    empty.textContent = '还没有地块。点击「买月球」在月面上圈一块地。';
+    empty.textContent = 'No plots yet. Click "Buy the Moon" to draw one on the surface.';
     list.appendChild(empty);
     return;
   }
@@ -74,7 +74,7 @@ function renderList() {
     name.textContent = p.name;
     const badge = document.createElement('span');
     badge.className = 'estate-badge' + (lit ? ' lit' : '');
-    badge.textContent = lit ? '☀ 日照中' : '🌙 黑夜 · ' + fmtCountdown(msToSunrise(center, now));
+    badge.textContent = lit ? '☀ Sunlit' : '🌙 Night · ' + fmtCountdown(msToSunrise(center, now));
     head.append(name, badge);
 
     const meta = document.createElement('div');
@@ -86,11 +86,11 @@ function renderList() {
     actions.className = 'estate-plot-actions';
     const certBtn = document.createElement('button');
     certBtn.className = 'sun-btn';
-    certBtn.textContent = '房产证';
+    certBtn.textContent = 'Deed';
     certBtn.addEventListener('click', () => issueCertificate(p));
     const delBtn = document.createElement('button');
     delBtn.className = 'sun-btn';
-    delBtn.textContent = '退房';
+    delBtn.textContent = 'Remove';
     delBtn.addEventListener('click', () => removePlot(p.id));
     actions.append(certBtn, delBtn);
 
@@ -135,7 +135,7 @@ async function confirmPurchase() {
   if (!p) return;
   const plot = {
     id: newPlotId(),
-    name: $('estateName').value.trim() || '我的月球地块',
+    name: $('estateName').value.trim() || 'My Lunar Plot',
     gate: gateOf(p.center),
     center_lat: p.center[1],
     center_lng: p.center[0],
@@ -157,7 +157,7 @@ async function confirmPurchase() {
   setDrawMode(false);
   await refresh();
   openPanel(true); // keep the panel open so the new plot is visible
-  toast('购买成功：' + plot.name);
+  toast('Purchased: ' + plot.name);
 }
 
 // ---------- validation on draw create ----------
@@ -170,7 +170,7 @@ async function onDrawCreate(mapKey, event) {
   h.draw.setMode('polygon'); // leave auto-edit so the next click starts a fresh draft
 
   if (ringAreaKm2(ring) > MAX_PLOT_AREA_KM2) {
-    rejectDraw(mapKey, feature, null, '地块太大：单套上限为全月表 1%');
+    rejectDraw(mapKey, feature, null, 'Plot too large: capped at 1% of the Moon');
     return;
   }
 
@@ -181,7 +181,7 @@ async function onDrawCreate(mapKey, event) {
     .filter(Boolean);
   for (const other of candidates) {
     if (ringsIntersect(ring, JSON.parse(other.polygon))) {
-      rejectDraw(mapKey, feature, other.id, '该地块与「' + other.name + '」重叠');
+      rejectDraw(mapKey, feature, other.id, 'This plot overlaps "' + other.name + '"');
       return;
     }
   }
@@ -207,14 +207,14 @@ async function issueCertificate(plot) {
 async function removePlot(id) {
   await storage.remove(id);
   await refresh();
-  toast('已退房');
+  toast('Plot removed');
 }
 
 // ---------- draw mode ----------
 
 function setDrawMode(on) {
   state.maps.forEach((h) => h.draw.setMode(on ? 'polygon' : 'static'));
-  $('estateDrawBtn').textContent = on ? '结束选地' : '买月球';
+  $('estateDrawBtn').textContent = on ? 'Finish drawing' : 'Buy the Moon';
   $('estateDrawBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   if (!on) $('estateForm').hidden = true;
 }
@@ -239,7 +239,7 @@ export function initEstate() {
   $('estateDrawBtn').addEventListener('click', () => {
     setDrawMode($('estateDrawBtn').getAttribute('aria-pressed') !== 'true');
   });
-  $('estateBuy').addEventListener('click', () => confirmPurchase().catch((e) => toast('购买失败：' + e.message, 'err')));
+  $('estateBuy').addEventListener('click', () => confirmPurchase().catch((e) => toast('Purchase failed: ' + e.message, 'err')));
   $('estateCancel').addEventListener('click', cancelPending);
   $('btnEstate').addEventListener('click', (e) => {
     e.stopPropagation();

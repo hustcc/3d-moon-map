@@ -30,9 +30,9 @@ export async function setupEstate(map) {
     modeOptions: { polygon: { continueDrawing: true } }, // stay in polygon mode after each plot
     position: 'bottom-left',
     hints: {
-      draw: '点击月面开始圈地',
-      drawContinue: '继续点击加点，双击闭合',
-      drawFinish: '双击或回车闭合地块，Esc 取消'
+      draw: 'Click the Moon to start drawing',
+      drawContinue: 'Click to add points, double-click to close',
+      drawFinish: 'Double-click or Enter to finish, Esc to cancel'
     },
     styles: {
       normalColor: '#f4c86a',

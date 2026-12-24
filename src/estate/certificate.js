@@ -262,7 +262,7 @@ export function renderCertificate(plot, cert) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#c98a6a';
   setFont(ctx, 12, 400, 'Georgia, serif');
-  ctx.fillText('本证书仅具浪漫效力，不具备任何法律效力 · Not a legal document', W / 2, H - 66);
+  ctx.fillText('This certificate has sentimental value only — it is not a legal document', W / 2, H - 66);
 
   return canvas;
 }
@@ -277,7 +277,7 @@ export function showCertificate(plot, cert) {
     modal.className = 'cert-modal';
     modal.innerHTML = '<div class="cert-box"><button class="cert-close" aria-label="Close">×</button>' +
       '<div class="cert-body"></div>' +
-      '<a class="cert-download" download="moon-certificate.png">下载证书 PNG</a></div>';
+      '<a class="cert-download" download="moon-certificate.png">Download certificate PNG</a></div>';
     document.body.appendChild(modal);
     modal.addEventListener('click', (e) => {
       if (e.target === modal || e.target.className === 'cert-close') modal.classList.remove('open');
