@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@antv/l7": "3.0.0-rc.1",
+    "@antv/l7": "3.0.0",
     "astronomy-engine": "^2.1.19",
     "s2-geometry": "^1.2.10"
   },
