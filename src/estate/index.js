@@ -56,7 +56,7 @@ function renderList() {
   if (!state.plots.length) {
     const empty = document.createElement('p');
     empty.className = 'estate-empty';
-    empty.textContent = '还没有地块。点击「圈地」在月面上画一个多边形。';
+    empty.textContent = '还没有地块。点击「买月球」在月面上圈一块地。';
     list.appendChild(empty);
     return;
   }
@@ -214,7 +214,7 @@ async function removePlot(id) {
 
 function setDrawMode(on) {
   state.maps.forEach((h) => h.draw.setMode(on ? 'polygon' : 'static'));
-  $('estateDrawBtn').textContent = on ? '结束圈地' : '圈地';
+  $('estateDrawBtn').textContent = on ? '结束选地' : '买月球';
   $('estateDrawBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   if (!on) $('estateForm').hidden = true;
 }
@@ -243,16 +243,34 @@ export function initEstate() {
   $('estateCancel').addEventListener('click', cancelPending);
   $('btnEstate').addEventListener('click', (e) => {
     e.stopPropagation();
-    ['popBasemap', 'popLayers', 'popSun', 'popInfo'].forEach((id) => {
+    ['popBasemap', 'popLayers', 'popSun', 'popInfo', 'popEstateRules'].forEach((id) => {
       $(id).hidden = true;
     });
+    $('btnEstateRules').setAttribute('aria-expanded', 'false');
     openPanel($('popEstate').hidden);
     refresh().catch(() => {});
   });
+  $('btnEstateRules').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = $('popEstateRules').hidden;
+    openPanel(false);
+    $('popEstateRules').hidden = !open;
+    $('btnEstateRules').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
   $('popEstate').addEventListener('click', (e) => e.stopPropagation());
-  document.addEventListener('click', () => openPanel(false));
+  $('popEstateRules').addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => {
+    openPanel(false);
+    $('popEstateRules').hidden = true;
+    $('btnEstateRules').setAttribute('aria-expanded', 'false');
+  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { cancelPending(); openPanel(false); }
+    if (e.key === 'Escape') {
+      cancelPending();
+      openPanel(false);
+      $('popEstateRules').hidden = true;
+      $('btnEstateRules').setAttribute('aria-expanded', 'false');
+    }
   });
   refresh().catch(() => {});
 }

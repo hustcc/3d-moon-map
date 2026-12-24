@@ -47,6 +47,27 @@
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   }
 
+  /* ---------- estate buttons (top-right) ---------- */
+  .estate-ctl {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    gap: 6px;
+    z-index: 10;
+  }
+  .estate-ctl .ctl {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+
   /* ---------- zoom control component (bottom-left) ---------- */
   .mapctrl {
     position: fixed;
@@ -92,11 +113,13 @@
   .ctl svg { width: 14px; height: 14px; flex: none; }
   .ctl .lbl { font-weight: 500; letter-spacing: 0.01em; }
 
-  /* ---------- estate panel opens top-right, separate from the left toolbar ---------- */
+  /* ---------- estate panel opens top-right, below the estate buttons ---------- */
   #popEstate {
     left: auto;
     right: 14px;
-    top: 14px;
+    top: 58px;
+    border: none;
+    border-radius: 0;
   }
 
   /* ---------- popovers ---------- */
@@ -264,9 +287,10 @@
 
   @media (max-width: 480px) {
     .quick { top: 10px; left: 10px; }
+    .estate-ctl { top: 10px; right: 10px; }
     .mapctrl { bottom: 10px; left: 10px; }
     .pop { top: 54px; left: 10px; }
-    #popEstate { top: 10px; right: 10px; left: auto; }
+    #popEstate { top: 54px; right: 10px; left: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
@@ -328,8 +352,8 @@
 }
 .estate-hint { font-size: 10.5px; color: var(--ink-faint); line-height: 1.5; }
 .estate-form {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: none;
+  border-radius: 0;
   padding: 9px;
   margin-bottom: 10px;
   display: flex;
@@ -350,7 +374,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink);
   font-family: inherit;
@@ -367,7 +391,7 @@
 .estate-empty { font-size: 11.5px; color: var(--ink-faint); line-height: 1.7; padding: 4px 2px; }
 .estate-plot {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 8px 9px;
   margin-bottom: 7px;
   display: flex;
@@ -387,16 +411,36 @@
   transform: translateX(-50%);
   z-index: 30;
   background: var(--panel-soft);
-  border: 1px solid rgba(244, 200, 106, 0.5);
-  border-radius: 9px;
+  border: none;
+  border-radius: 0;
   padding: 8px 14px;
   font-size: 12px;
   color: var(--ink);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
   max-width: 80vw;
 }
-#estateToast.err { border-color: rgba(240, 135, 106, 0.6); color: var(--warn); }
+#estateToast.err { color: var(--warn); }
 #estateToast[hidden] { display: none !important; }
+
+/* estate rules popover */
+.estate-rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.estate-rules li { padding-left: 12px; position: relative; margin-bottom: 5px; }
+.estate-rules li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+}
 
 /* certificate modal */
 .cert-modal {
