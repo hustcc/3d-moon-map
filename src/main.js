@@ -38,7 +38,7 @@ import { initEstate, registerMap } from './estate/index.js';
     dem: 'assets/lola-shaded.jpg',
     hand: 'assets/moon-handdrawn.jpg'
   };
-  var TILE_URL = 'assets/tiles/{z}/{x}/{y}.jpg';
+  var TILE_URL = 'https://moon-tiles.hust.cc/16k/{z}/{x}/{y}.jpg';
 
   // ---------- shared state ----------
   var currentMode = 'globe';
