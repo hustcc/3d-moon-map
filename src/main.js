@@ -26,8 +26,9 @@ import { initEstate, registerMap } from './estate/index.js';
 
   var STYLES = {
     // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, 16K source)
-    //         4K bitmap painted first for a fast first screen, then a XYZ
-    //         tile pyramid (z0–z6, cut from the 16K mosaic) sharpens on top
+    //         4K bitmap painted first for a fast first screen, then a geodetic
+    //         XYZ tile pyramid (z0–z5, cut from the 16K mosaic) sharpens on
+    //         top and covers the full ±90° latitude range
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
     // hand  = hand-drawn storybook style, generated from the LROC color mosaic
@@ -149,16 +150,18 @@ import { initEstate, registerMap } from './estate/index.js';
     });
   }
 
-  // XYZ tile pyramid (z0–z6) cut from the 16K LROC mosaic, layered over the
-  // 4K bitmap for zoomed-in sharpness; the bitmap also fills the polar caps
-  // beyond the Mercator tile limits. Tone-matched to the 4K bitmap so the
-  // seam is invisible.
+  // Geodetic XYZ tile pyramid (z0–z5) cut directly from the 16K LROC mosaic —
+  // equirectangular crops, no reprojection, covering the full ±90° latitude
+  // range (no polar caps to fill). Layered over the 4K bitmap, which stays as
+  // the fast first screen; both come from the same source so tones match.
+  // maxTileZoom 5 = the 16K source is fully consumed (1:1 tiles at z5).
   function addTileLayer(map) {
     return map.addLayer({
       id: 'moon-tiles',
       type: 'raster-tile',
       data: TILE_URL,
-      maxTileZoom: 6,
+      tileScheme: 'geodetic',
+      maxTileZoom: 5,
       opacity: 1
     }).catch(function () {});
   }
