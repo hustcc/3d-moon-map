@@ -25,9 +25,11 @@ import { initEstate, registerMap } from './estate/index.js';
   };
 
   var STYLES = {
-    // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, 16K source),
-    //         served as the geodetic XYZ tile pyramid only — no bitmap fallback,
-    //         so the basemap never jumps when tiles finish loading
+    // img   = NASA LROC WAC global color mosaic (100m/px source),
+    //         served as the geodetic XYZ tile pyramid in the globe view.
+    //         L7's geodetic tile scheme yields no tiles in a cartesian
+    //         (flat) viewport, so the flat view falls back to a stitched
+    //         whole-Moon bitmap (moon-flat.jpg, cut from the same tiles).
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
     // hand  = hand-drawn storybook style, generated from the LROC color mosaic
@@ -37,6 +39,9 @@ import { initEstate, registerMap } from './estate/index.js';
     hand: 'assets/moon-handdrawn.jpg'
   };
   var TILE_URL = 'https://moon-tiles.hust.cc/100m/{z}/{x}/{y}.jpg';
+  // Whole-Moon equirectangular bitmap (2048×1024) stitched from the same
+  // tone-matched z3 tiles — flat-view basemap for the img style.
+  var FLAT_IMG = 'assets/moon-flat.jpg';
 
   // ---------- shared state ----------
   var currentMode = 'globe';
@@ -151,8 +156,10 @@ import { initEstate, registerMap } from './estate/index.js';
 
   // Geodetic XYZ tile pyramid (z0–z8) cut from the 100m/px LROC WAC mosaic —
   // equirectangular crops, no reprojection, covering the full ±90° latitude
-  // range (no polar caps to fill). Sole basemap for the img style: no bitmap
-  // fallback underneath, avoiding the base-map jump when tiles arrive.
+  // range (no polar caps to fill). Globe-view basemap for the img style:
+  // tiles-only, no bitmap underneath, avoiding the base-map jump when tiles
+  // arrive. (In the flat view L7's geodetic scheme loads no tiles at all,
+  // so the img style uses the moon-flat bitmap there instead.)
   // maxTileZoom 8 = the 100m source is fully consumed (1:1 tiles at z8).
   function addTileLayer(map) {
     return map.addLayer({
@@ -167,9 +174,11 @@ import { initEstate, registerMap } from './estate/index.js';
   }
 
   function addAllLayers(map, mode) {
-    // img style is tiles-only (no bitmap underneath); other styles are bitmaps
+    // img: tiles-only in the globe view; the flat view gets the moon-flat
+    // bitmap (geodetic tiles don't load in a cartesian viewport). Other
+    // styles are bitmaps in both views.
     var base = currentStyle === 'img'
-      ? addTileLayer(map)
+      ? (mode === 'globe' ? addTileLayer(map) : addBaseLayer(map, mode, FLAT_IMG))
       : addBaseLayer(map, mode, STYLES[currentStyle]);
     return base.then(function () {
       return map.addLayer({
@@ -293,9 +302,22 @@ import { initEstate, registerMap } from './estate/index.js';
     var map = activeMap();
     if (!map) return;
     if (key === 'img') {
-      // tiles-only: drop the bitmap basemap if one is present
-      try { map.removeLayer('moon-base'); } catch (e) { /* already gone */ }
-      addTileLayer(map);
+      if (currentMode === 'globe') {
+        // globe: tiles-only, drop the bitmap basemap if one is present
+        try { map.removeLayer('moon-base'); } catch (e) { /* already gone */ }
+        addTileLayer(map);
+      } else {
+        // flat: geodetic tiles don't load here, use the moon-flat bitmap
+        try { map.removeLayer('moon-tiles'); } catch (e) { /* already gone */ }
+        try {
+          map.updateLayer('moon-base', { image: FLAT_IMG }).catch(function () {
+            map.removeLayer('moon-base');
+            addBaseLayer(map, currentMode, FLAT_IMG).catch(function () {});
+          });
+        } catch (e) {
+          addBaseLayer(map, currentMode, FLAT_IMG).catch(function () {});
+        }
+      }
     } else {
       // removeLayer is synchronous (returns undefined), guard just in case
       try { map.removeLayer('moon-tiles'); } catch (e) { /* already gone */ }
