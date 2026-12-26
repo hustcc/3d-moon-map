@@ -25,15 +25,13 @@ import { initEstate, registerMap } from './estate/index.js';
   };
 
   var STYLES = {
-    // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, 16K source)
-    //         4K bitmap painted first for a fast first screen, then a geodetic
-    //         XYZ tile pyramid (z0–z5, cut from the 16K mosaic) sharpens on
-    //         top and covers the full ±90° latitude range
+    // img   = NASA LROC WAC global color mosaic (SVS CGI Moon Kit, 16K source),
+    //         served as the geodetic XYZ tile pyramid only — no bitmap fallback,
+    //         so the basemap never jumps when tiles finish loading
     // topo  = NASA LOLA elevation (ldem_16.tif, km) in a natural Earth-satellite palette + hillshade
     // dem   = same LOLA grid, contrast-boosted dual-azimuth shaded relief
     // hand  = hand-drawn storybook style, generated from the LROC color mosaic
     //         (luminance quantized into 5 flat tones, paper-grain overlay; same real data)
-    img: 'assets/lroc-color-4k.jpg',
     topo: 'assets/lola-topo-natural.jpg',
     dem: 'assets/lola-shaded.jpg',
     hand: 'assets/moon-handdrawn.jpg'
@@ -137,6 +135,7 @@ import { initEstate, registerMap } from './estate/index.js';
     return map.addLayer({
       id: 'moon-base',
       type: 'bitmap',
+      zIndex: 0,
       image: image,
       bounds: baseBounds(mode),
       opacity: 1
@@ -152,13 +151,14 @@ import { initEstate, registerMap } from './estate/index.js';
 
   // Geodetic XYZ tile pyramid (z0–z8) cut from the 100m/px LROC WAC mosaic —
   // equirectangular crops, no reprojection, covering the full ±90° latitude
-  // range (no polar caps to fill). Layered over the 4K bitmap, which stays as
-  // the fast first screen; both come from the same source so tones match.
+  // range (no polar caps to fill). Sole basemap for the img style: no bitmap
+  // fallback underneath, avoiding the base-map jump when tiles arrive.
   // maxTileZoom 8 = the 100m source is fully consumed (1:1 tiles at z8).
   function addTileLayer(map) {
     return map.addLayer({
       id: 'moon-tiles',
       type: 'raster-tile',
+      zIndex: 1,
       data: TILE_URL,
       tileScheme: 'geodetic',
       maxTileZoom: 8,
@@ -167,12 +167,15 @@ import { initEstate, registerMap } from './estate/index.js';
   }
 
   function addAllLayers(map, mode) {
-    var base = addBaseLayer(map, mode, STYLES[currentStyle]);
-    if (currentStyle === 'img') base = base.then(function () { return addTileLayer(map); });
+    // img style is tiles-only (no bitmap underneath); other styles are bitmaps
+    var base = currentStyle === 'img'
+      ? addTileLayer(map)
+      : addBaseLayer(map, mode, STYLES[currentStyle]);
     return base.then(function () {
       return map.addLayer({
         id: 'graticule',
         type: 'line',
+        zIndex: 2,
         data: graticuleFC,
         color: '#ffffff',
         width: 1.2,
@@ -183,6 +186,7 @@ import { initEstate, registerMap } from './estate/index.js';
       return map.addLayer({
         id: 'mare-labels',
         type: 'text',
+        zIndex: 3,
         data: mareFC,
         text: function (d) { return (d && d.properties && d.properties.name) || ''; },
         fontSize: 13,
@@ -196,6 +200,7 @@ import { initEstate, registerMap } from './estate/index.js';
       return map.addLayer({
         id: 'crater-labels',
         type: 'text',
+        zIndex: 4,
         data: bigCraterFC,
         text: function (d) { return (d && d.properties && d.properties.name) || ''; },
         fontSize: 11,
@@ -209,6 +214,7 @@ import { initEstate, registerMap } from './estate/index.js';
       return map.addLayer({
         id: 'cn-labels',
         type: 'text',
+        zIndex: 5,
         data: cnFC,
         text: function (d) { return (d && d.properties && d.properties.name) || ''; },
         fontSize: 10,
@@ -222,6 +228,7 @@ import { initEstate, registerMap } from './estate/index.js';
       return map.addLayer({
         id: 'site-points',
         type: 'point',
+        zIndex: 6,
         data: siteFC,
         shape: 'circle',
         radius: 4.5,
@@ -234,6 +241,7 @@ import { initEstate, registerMap } from './estate/index.js';
       return map.addLayer({
         id: 'site-labels',
         type: 'text',
+        zIndex: 7,
         data: siteLabelFC,
         text: function (d) { return (d && d.properties && d.properties.name) || ''; },
         fontSize: 11,
@@ -284,15 +292,21 @@ import { initEstate, registerMap } from './estate/index.js';
     currentStyle = key;
     var map = activeMap();
     if (!map) return;
-    map.updateLayer('moon-base', { image: STYLES[key] }).catch(function () {
-      map.removeLayer('moon-base');
-      addBaseLayer(map, currentMode, STYLES[key]).catch(function () {});
-    });
     if (key === 'img') {
+      // tiles-only: drop the bitmap basemap if one is present
+      try { map.removeLayer('moon-base'); } catch (e) { /* already gone */ }
       addTileLayer(map);
     } else {
       // removeLayer is synchronous (returns undefined), guard just in case
       try { map.removeLayer('moon-tiles'); } catch (e) { /* already gone */ }
+      try {
+        map.updateLayer('moon-base', { image: STYLES[key] }).catch(function () {
+          map.removeLayer('moon-base');
+          addBaseLayer(map, currentMode, STYLES[key]).catch(function () {});
+        });
+      } catch (e) {
+        addBaseLayer(map, currentMode, STYLES[key]).catch(function () {});
+      }
     }
   }
 
@@ -406,7 +420,7 @@ import { initEstate, registerMap } from './estate/index.js';
     cards.forEach(function (card) {
       card.addEventListener('click', function () {
         var key = card.getAttribute('data-style');
-        if (!STYLES[key]) return;
+        if (key !== 'img' && !STYLES[key]) return;
         cards.forEach(function (c) {
           c.setAttribute('aria-pressed', c === card ? 'true' : 'false');
         });
