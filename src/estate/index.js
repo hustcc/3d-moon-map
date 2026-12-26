@@ -6,7 +6,7 @@ import {
   MAX_PLOT_AREA_KM2, bboxOf, centroidOf, coverRegion, gateOf, isSunlit,
   msToSunrise, pricePlot, ringsIntersect, ringAreaKm2, sunlightShare
 } from './geo.js';
-import { setupEstate } from './draw.js';
+import { setupEstate, PALETTE } from './draw.js';
 import { showCertificate } from './certificate.js';
 
 const state = {
@@ -142,6 +142,7 @@ async function confirmPurchase() {
     ...bboxOf(p.ring),
     polygon: JSON.stringify(p.ring),
     area_km2: p.area,
+    color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
     created_at: Date.now(),
     owner_id: state.owner
   };
