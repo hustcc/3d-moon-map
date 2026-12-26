@@ -38,7 +38,7 @@ import { initEstate, registerMap } from './estate/index.js';
     dem: 'assets/lola-shaded.jpg',
     hand: 'assets/moon-handdrawn.jpg'
   };
-  var TILE_URL = 'https://moon-tiles.hust.cc/16k/{z}/{x}/{y}.jpg';
+  var TILE_URL = 'https://moon-tiles.hust.cc/100m/{z}/{x}/{y}.jpg';
 
   // ---------- shared state ----------
   var currentMode = 'globe';
@@ -150,18 +150,18 @@ import { initEstate, registerMap } from './estate/index.js';
     });
   }
 
-  // Geodetic XYZ tile pyramid (z0–z5) cut directly from the 16K LROC mosaic —
+  // Geodetic XYZ tile pyramid (z0–z8) cut from the 100m/px LROC WAC mosaic —
   // equirectangular crops, no reprojection, covering the full ±90° latitude
   // range (no polar caps to fill). Layered over the 4K bitmap, which stays as
   // the fast first screen; both come from the same source so tones match.
-  // maxTileZoom 5 = the 16K source is fully consumed (1:1 tiles at z5).
+  // maxTileZoom 8 = the 100m source is fully consumed (1:1 tiles at z8).
   function addTileLayer(map) {
     return map.addLayer({
       id: 'moon-tiles',
       type: 'raster-tile',
       data: TILE_URL,
       tileScheme: 'geodetic',
-      maxTileZoom: 5,
+      maxTileZoom: 8,
       opacity: 1
     }).catch(function () {});
   }
