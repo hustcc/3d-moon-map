@@ -1,120 +1,78 @@
-// Estate storage: IndexedDB with three objectStores matching the design doc
-// (plots / plot_cells / certificates). Public interface: add / remove /
-// getById / queryByBBox — swap for a relational backend without UI changes.
+// Estate storage: cloud-first (Workers + D1, see worker/), with the original
+// IndexedDB as the signed-out fallback. Same public interface as before:
+// add / remove / getById / queryByBBox / getAll / getCellPlots / certificates.
+// init() detects the session and, when signed in, imports local plots once.
 
-const DB_NAME = 'moon-estate';
-const DB_VERSION = 1;
+import * as local from './local-storage.js';
+import * as api from './api.js';
 
-let dbPromise = null;
+let user = null; // signed-in GitHub user, or null for local mode
 
-function open() {
-  if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        const plots = db.createObjectStore('plots', { keyPath: 'id' });
-        plots.createIndex('bbox', ['minLat', 'maxLat', 'minLng', 'maxLng']);
-        const cells = db.createObjectStore('plot_cells', { keyPath: ['plot_id', 'cell_id'] });
-        cells.createIndex('cell', 'cell_id');
-        db.createObjectStore('certificates', { keyPath: 'id' })
-          .createIndex('plot', 'plot_id');
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-  return dbPromise;
+export function currentUser() { return user; }
+
+/** Detect session; on first sign-in, import local IndexedDB plots to the cloud. */
+export async function init() {
+  try { user = await api.me(); } catch (e) { user = null; return null; }
+  if (user) await importLocalPlots();
+  return user;
 }
 
-function tx(store, mode, fn) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const t = db.transaction(store, mode);
-    const out = fn(t.objectStore(store));
-    t.oncomplete = () => resolve(out.result !== undefined ? out.result : out);
-    t.onerror = () => reject(t.error);
-  }));
+async function importLocalPlots() {
+  const plots = await local.getAll();
+  for (const plot of plots) {
+    try {
+      await api.createPlot(plot, []);
+      await local.remove(plot.id); // migrated; keep IndexedDB clean
+    } catch (e) {
+      if (String(e.message || '').indexOf('overlaps') === -1) throw e;
+      // someone else owns the spot now — keep the local copy untouched
+    }
+  }
 }
 
 export function add(plot, cellIds) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const t = db.transaction(['plots', 'plot_cells'], 'readwrite');
-    t.objectStore('plots').put(plot);
-    const cells = t.objectStore('plot_cells');
-    cellIds.forEach((cell_id) => cells.put({ plot_id: plot.id, cell_id: cell_id }));
-    t.oncomplete = resolve;
-    t.onerror = () => reject(t.error);
-  }));
+  return user ? api.createPlot(plot, cellIds) : local.add(plot, cellIds);
 }
 
 export function remove(id) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const t = db.transaction(['plots', 'plot_cells'], 'readwrite');
-    t.objectStore('plots').delete(id);
-    t.objectStore('plot_cells').delete(IDBKeyRange.bound([id, ''], [id, '\uffff']));
-    t.oncomplete = resolve;
-    t.onerror = () => reject(t.error);
-  }));
+  return user ? api.deletePlot(id) : local.remove(id);
 }
 
 export function getById(id) {
-  return tx('plots', 'readonly', (s) => s.get(id));
+  return user ? Promise.resolve(null) : local.getById(id);
 }
 
-/** bbox = { minLat, maxLat, minLng, maxLng }; plots overlapping the bbox. */
 export function queryByBBox(bbox) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const out = [];
-    const t = db.transaction('plots', 'readonly');
-    // bbox overlap test: NOT (maxLat < bbox.minLat OR minLat > bbox.maxLat OR ...)
-    const req = t.objectStore('plots').openCursor();
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (cursor) {
-        const p = cursor.value;
-        if (p.maxLat >= bbox.minLat && p.minLat <= bbox.maxLat &&
-          p.maxLng >= bbox.minLng && p.minLng <= bbox.maxLng) out.push(p);
-        cursor.continue();
-      } else resolve(out);
-    };
-    t.onerror = () => reject(t.error);
-  }));
+  return user ? listAll() : local.queryByBBox(bbox);
 }
 
 export function getAll() {
-  return tx('plots', 'readonly', (s) => s.getAll());
+  return user ? listAll() : local.getAll();
 }
 
-/** Plot ids owning any of the given S2 cell ids (overlap candidates). */
-export function getCellPlots(cellIds) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const ids = new Set();
-    const t = db.transaction('plot_cells', 'readonly');
-    const req = t.objectStore('plot_cells').openCursor();
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (cursor) {
-        if (cellIds.includes(cursor.value.cell_id)) ids.add(cursor.value.plot_id);
-        cursor.continue();
-      } else resolve([...ids]);
-    };
-    t.onerror = () => reject(t.error);
+async function listAll() {
+  const plots = await api.listPlots();
+  return plots.map((p) => ({
+    id: p.id, name: p.name, gate: p.gate,
+    center_lat: p.center_lat, center_lng: p.center_lng,
+    min_lat: p.min_lat, max_lat: p.max_lat, min_lng: p.min_lng, max_lng: p.max_lng,
+    polygon: p.polygon, area_km2: p.area_km2, color: p.color,
+    created_at: p.created_at,
+    owner_id: 'user-' + p.user_id,
+    owner_login: p.owner_login
   }));
+}
+
+/** Cloud mode: every plot is a candidate (the API returns them all). */
+export function getCellPlots(cellIds) {
+  if (user) return listAll().then((plots) => plots.map((p) => p.id));
+  return local.getCellPlots(cellIds);
 }
 
 export function addCertificate(cert) {
-  return tx('certificates', 'readwrite', (s) => s.put(cert));
+  return user ? api.createCertificate(cert) : local.addCertificate(cert);
 }
 
 export function getCertificates(plotId) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const out = [];
-    const t = db.transaction('certificates', 'readonly');
-    const req = t.objectStore('certificates').index('plot').openCursor(IDBKeyRange.only(plotId));
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (cursor) { out.push(cursor.value); cursor.continue(); } else resolve(out);
-    };
-    t.onerror = () => reject(t.error);
-  }));
+  return user ? api.listCertificates(plotId) : local.getCertificates(plotId);
 }

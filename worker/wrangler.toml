@@ -1,0 +1,19 @@
+name = "moon-estate-api"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# D1 database binding. Create it once, then paste the real id here:
+#   npx wrangler d1 create moon-estate
+[[d1_databases]]
+binding = "DB"
+database_name = "moon-estate"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+
+# Secrets (set via `npx wrangler secret put <NAME>`):
+#   GITHUB_CLIENT_ID      — from the GitHub OAuth App
+#   GITHUB_CLIENT_SECRET  — from the GitHub OAuth App
+#   JWT_SECRET            — any long random string, signs session cookies
+
+[vars]
+# Where the static site lives (used for redirect after login and CORS).
+SITE_URL = "https://moon.hust.cc"
