@@ -143,6 +143,15 @@
 
 <div class="pop" id="popEstate" hidden role="dialog" aria-label="Moon Estate">
   <div class="pop-title">Moon Estate</div>
+  <div class="estate-auth" id="estateAuth" hidden>
+    <a class="sun-btn primary" id="estateLoginBtn" href="#">Sign in with GitHub</a>
+    <span class="estate-hint">Sign in to keep your plots in the cloud — they follow you across devices</span>
+  </div>
+  <div class="estate-auth" id="estateUser" hidden>
+    <img class="estate-avatar" id="estateAvatar" alt="" width="20" height="20">
+    <span class="estate-user-name" id="estateUserName"></span>
+    <a class="sun-btn" id="estateLogoutBtn" href="#">Sign out</a>
+  </div>
   <div class="estate-actions">
     <button class="sun-btn" id="estateDrawBtn" aria-pressed="false">Buy the Moon</button>
     <span class="estate-hint">Draw a plot on the Moon, any shape — up to 1% of the lunar surface per plot</span>

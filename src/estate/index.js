@@ -2,6 +2,7 @@
 // owns the panel UI. Register every scene (globe + flat) with registerMap().
 
 import * as storage from './storage.js';
+import * as api from './api.js';
 import {
   MAX_PLOT_AREA_KM2, bboxOf, centroidOf, coverRegion, gateOf, isSunlit,
   msToSunrise, pricePlot, ringsIntersect, ringAreaKm2, sunlightShare
@@ -20,6 +21,21 @@ const state = {
       return id;
     })()
 };
+
+function renderAuth() {
+  const user = storage.currentUser();
+  const authBox = $('estateAuth');
+  const userBox = $('estateUser');
+  if (user) {
+    authBox.hidden = true;
+    userBox.hidden = false;
+    $('estateAvatar').src = user.avatar_url || '';
+    $('estateUserName').textContent = user.login;
+  } else {
+    authBox.hidden = false;
+    userBox.hidden = true;
+  }
+}
 
 // ---------- helpers ----------
 
@@ -103,6 +119,7 @@ async function refresh() {
   state.plots = await storage.getAll();
   renderPlots();
   renderList();
+  renderAuth();
 }
 
 // ---------- purchase flow ----------
@@ -237,6 +254,16 @@ export async function registerMap(map) {
 }
 
 export function initEstate() {
+  // Detect the cloud session first (may import local plots on first sign-in),
+  // then paint the panel. Local mode keeps working when signed out.
+  storage.init()
+    .then((user) => {
+      if (user) state.owner = 'user-' + user.id;
+      return refresh();
+    })
+    .catch(() => {});
+  $('estateLoginBtn').href = api.loginUrl();
+  $('estateLogoutBtn').href = api.logoutUrl();
   $('estateDrawBtn').addEventListener('click', () => {
     setDrawMode($('estateDrawBtn').getAttribute('aria-pressed') !== 'true');
   });
@@ -273,5 +300,4 @@ export function initEstate() {
       $('btnEstateRules').setAttribute('aria-expanded', 'false');
     }
   });
-  refresh().catch(() => {});
 }

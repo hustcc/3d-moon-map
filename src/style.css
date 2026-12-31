@@ -343,6 +343,16 @@
 }
 .estate-actions .sun-btn { white-space: nowrap; }
 .estate-hint { font-size: 10.5px; color: var(--ink-faint); line-height: 1.5; }
+.estate-auth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.estate-auth[hidden] { display: none !important; }
+.estate-auth .sun-btn { white-space: nowrap; text-decoration: none; }
+.estate-avatar { border-radius: 2px; flex: none; }
+.estate-user-name { font-size: 12px; font-weight: 600; }
 .estate-form {
   border: none;
   border-radius: 0;
